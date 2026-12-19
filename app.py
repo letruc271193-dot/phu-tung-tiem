@@ -29,6 +29,14 @@ app.config.update(
 )
 
 
+# Lúc khởi động: ghi ra Logs của Render xem đã nối được database chưa
+try:
+    db.kiem_tra()
+    print("Database: ket noi OK", flush=True)
+except Exception as loi:
+    print(f"Database: CHUA ket noi duoc - {type(loi).__name__}: {str(loi)[:200]}", flush=True)
+
+
 # ---------- Hàm phụ ----------
 
 @app.template_filter("vnd")
