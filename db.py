@@ -28,6 +28,12 @@ def bo_dau(chu):
     return "".join(c for c in chu if unicodedata.category(c) != "Mn")
 
 
+def kiem_tra():
+    """Chạy một câu SQL đơn giản để xem có kết nối được không."""
+    with ket_noi() as conn:
+        conn.execute("select 1")
+
+
 # ---------- Phụ tùng ----------
 
 def tim_phu_tung(tu_khoa=""):

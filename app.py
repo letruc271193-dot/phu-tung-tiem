@@ -18,8 +18,9 @@ app = Flask(__name__)
 
 # Ba giá trị bí mật này đặt trong biến môi trường trên Render, không ghi vào code
 app.secret_key = os.environ["SECRET_KEY"]          # dùng để ký cookie đăng nhập
-MAT_KHAU_TIEM = os.environ["SHOP_PASSWORD"]         # mật khẩu chung cho ba mẹ
-PIN_CUA_BA = os.environ["DAD_PIN"]                  # PIN để xem giá nhập và sửa hàng
+# Chưa đặt thì để trống: web vẫn chạy nhưng không ai đăng nhập được
+MAT_KHAU_TIEM = os.environ.get("SHOP_PASSWORD", "")  # mật khẩu chung cho ba mẹ
+PIN_CUA_BA = os.environ.get("DAD_PIN", "")           # PIN để xem giá nhập và sửa hàng
 
 app.config.update(
     PERMANENT_SESSION_LIFETIME=timedelta(days=60),  # đăng nhập một lần, nhớ 60 ngày
@@ -43,6 +44,8 @@ def so_nguyen(chu, mac_dinh=0):
 
 
 def dung_mat_khau(nhap, that):
+    if not that:  # chưa đặt mật khẩu trên Render thì từ chối hết
+        return False
     # compare_digest: so sánh an toàn, không để lộ độ dài khớp
     return hmac.compare_digest(nhap.encode(), that.encode())
 
@@ -85,6 +88,21 @@ def doc_form_mon():
     }
 
 
+# ---------- Kiểm tra sức khỏe ----------
+
+@app.route("/suc-khoe")
+def suc_khoe():
+    """Render và mình dùng trang này để xem web có nối được database không.
+    Không cần đăng nhập, không hiện dữ liệu gì."""
+    try:
+        db.kiem_tra()
+        ket_noi_db = "ok"
+    except Exception:
+        ket_noi_db = "loi"
+    thieu = [ten for ten, gia_tri in [("SHOP_PASSWORD", MAT_KHAU_TIEM), ("DAD_PIN", PIN_CUA_BA)] if not gia_tri]
+    return {"database": ket_noi_db, "chua_dat": thieu}, (200 if ket_noi_db == "ok" else 500)
+
+
 # ---------- Đăng nhập ----------
 
 @app.route("/dang-nhap", methods=["GET", "POST"])
@@ -95,7 +113,10 @@ def dang_nhap():
             session["da_vao"] = True
             return redirect(url_for("tra_gia"))
         time.sleep(1)  # chậm lại một chút để khó đoán mò mật khẩu
-        flash("Sai mật khẩu, thử lại nhé.", "loi")
+        if not MAT_KHAU_TIEM:
+            flash("Web chưa được đặt mật khẩu. Nhờ người cài đặt nhập SHOP_PASSWORD trên Render.", "loi")
+        else:
+            flash("Sai mật khẩu, thử lại nhé.", "loi")
     return render_template("dang_nhap.html")
 
 

@@ -21,7 +21,9 @@ Luồng một lần bán: bấm "Bán" ở `tra_gia.html` → gửi về hàm `b
 - `SHOP_PASSWORD`: mật khẩu chung, ba mẹ nhập một lần, máy nhớ 60 ngày.
 - `DAD_PIN`: vào mục Quản lý, xem giá nhập, tiền lời, thêm/sửa món, nhập hàng.
 - `SECRET_KEY`: chuỗi bí mật để ký cookie, Render tự tạo.
-- `DATABASE_URL`: chuỗi kết nối tới Supabase.
+- `DATABASE_URL`: chuỗi kết nối tới Supabase, dùng tài khoản riêng `app_web` chỉ được đọc ghi 3 bảng.
+
+Trang `/suc-khoe` cho biết web có nối được database không và còn thiếu biến nào.
 
 Tất cả đặt trong biến môi trường, không ghi vào code.
 
