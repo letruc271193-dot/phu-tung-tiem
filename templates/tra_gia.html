@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block noi_dung %}
+<form method="get" class="o-tim">
+  <input type="search" name="q" value="{{ tu_khoa }}" placeholder="Gõ tên món, vd: bugi, bo thang" autofocus>
+  <button>Tìm</button>
+</form>
+
+{% if not ds %}
+  <p class="trong">{% if tu_khoa %}Không thấy món nào khớp "{{ tu_khoa }}".{% else %}Chưa có món nào. Ba vào Quản lý để thêm.{% endif %}</p>
+{% endif %}
+
+{% for mon in ds %}
+<div class="the mon {{ 'het' if mon.ton_kho <= 0 else ('sap-het' if mon.ton_kho <= mon.muc_toi_thieu) }}">
+  <div class="dong-tren">
+    <div>
+      <div class="ten">{{ mon.ten }}</div>
+      {% if mon.ten_khac or mon.xe %}<div class="phu">{{ mon.ten_khac }}{% if mon.ten_khac and mon.xe %} · {% endif %}{{ mon.xe }}</div>{% endif %}
+    </div>
+    <div class="gia">{{ mon.gia_ban | vnd }}</div>
+  </div>
+  <div class="phu">
+    Còn <b>{{ mon.ton_kho }}</b>{% if mon.vi_tri %} · {{ mon.vi_tri }}{% endif %}
+    {% if session.la_ba %} · Nhập {{ mon.gia_nhap | vnd }}{% endif %}
+  </div>
+  {% if mon.ghi_chu %}<div class="phu">{{ mon.ghi_chu }}</div>{% endif %}
+  <form method="post" action="{{ url_for('ban', part_id=mon.id) }}" class="dong-ban">
+    <input type="hidden" name="q" value="{{ tu_khoa }}">
+    <input type="number" name="so_luong" value="1" min="1" inputmode="numeric">
+    <button class="nut-ban" {{ 'disabled' if mon.ton_kho <= 0 }}>Bán</button>
+  </form>
+</div>
+{% endfor %}
+{% endblock %}

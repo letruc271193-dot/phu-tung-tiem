@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block noi_dung %}
+<h1>Quản lý</h1>
+<form method="post" class="the">
+  <label>PIN của ba
+    <input type="password" name="pin" inputmode="numeric" autofocus required>
+  </label>
+  <button class="nut-chinh">Vào quản lý</button>
+</form>
+<p class="phu"><a href="{{ url_for('dang_xuat') }}">Đăng xuất khỏi máy này</a></p>
+{% endblock %}

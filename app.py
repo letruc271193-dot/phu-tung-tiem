@@ -1,0 +1,247 @@
+"""Web quản lý phụ tùng cho tiệm sửa xe.
+
+Mỗi hàm có @app.route là một trang (hoặc một nút bấm gửi về).
+Dữ liệu lấy qua các hàm trong db.py, giao diện nằm trong thư mục templates/.
+"""
+import hmac
+import os
+import re
+import time
+from datetime import timedelta
+from functools import wraps
+
+from flask import Flask, flash, redirect, render_template, request, session, url_for
+
+import db
+
+app = Flask(__name__)
+
+# Ba giá trị bí mật này đặt trong biến môi trường trên Render, không ghi vào code
+app.secret_key = os.environ["SECRET_KEY"]          # dùng để ký cookie đăng nhập
+MAT_KHAU_TIEM = os.environ["SHOP_PASSWORD"]         # mật khẩu chung cho ba mẹ
+PIN_CUA_BA = os.environ["DAD_PIN"]                  # PIN để xem giá nhập và sửa hàng
+
+app.config.update(
+    PERMANENT_SESSION_LIFETIME=timedelta(days=60),  # đăng nhập một lần, nhớ 60 ngày
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.environ.get("RENDER") is not None,  # trên Render: chỉ gửi cookie qua https
+)
+
+
+# ---------- Hàm phụ ----------
+
+@app.template_filter("vnd")
+def vnd(so):
+    """50000 -> '50.000 đ'"""
+    return f"{so:,}".replace(",", ".") + " đ"
+
+
+def so_nguyen(chu, mac_dinh=0):
+    """Đọc số từ ô nhập: '50.000' hay '50000' đều thành 50000."""
+    chi_so = re.sub(r"[^0-9]", "", chu or "")
+    return int(chi_so) if chi_so else mac_dinh
+
+
+def dung_mat_khau(nhap, that):
+    # compare_digest: so sánh an toàn, không để lộ độ dài khớp
+    return hmac.compare_digest(nhap.encode(), that.encode())
+
+
+def can_dang_nhap(ham):
+    """Gắn lên trang nào thì trang đó phải đăng nhập mới vào được."""
+    @wraps(ham)
+    def boc(*args, **kwargs):
+        if not session.get("da_vao"):
+            return redirect(url_for("dang_nhap"))
+        return ham(*args, **kwargs)
+    return boc
+
+
+def can_ba(ham):
+    """Trang chỉ dành cho ba (đã nhập PIN)."""
+    @wraps(ham)
+    def boc(*args, **kwargs):
+        if not session.get("da_vao"):
+            return redirect(url_for("dang_nhap"))
+        if not session.get("la_ba"):
+            return redirect(url_for("quan_ly"))
+        return ham(*args, **kwargs)
+    return boc
+
+
+def doc_form_mon():
+    """Lấy dữ liệu món hàng từ form thêm/sửa."""
+    f = request.form
+    return {
+        "ten": f.get("ten", "").strip(),
+        "ten_khac": f.get("ten_khac", "").strip(),
+        "xe": f.get("xe", "").strip(),
+        "gia_ban": so_nguyen(f.get("gia_ban")),
+        "gia_nhap": so_nguyen(f.get("gia_nhap")),
+        "ton_kho": so_nguyen(f.get("ton_kho")),
+        "muc_toi_thieu": so_nguyen(f.get("muc_toi_thieu")),
+        "vi_tri": f.get("vi_tri", "").strip(),
+        "ghi_chu": f.get("ghi_chu", "").strip(),
+    }
+
+
+# ---------- Đăng nhập ----------
+
+@app.route("/dang-nhap", methods=["GET", "POST"])
+def dang_nhap():
+    if request.method == "POST":
+        if dung_mat_khau(request.form.get("mat_khau", ""), MAT_KHAU_TIEM):
+            session.permanent = True
+            session["da_vao"] = True
+            return redirect(url_for("tra_gia"))
+        time.sleep(1)  # chậm lại một chút để khó đoán mò mật khẩu
+        flash("Sai mật khẩu, thử lại nhé.", "loi")
+    return render_template("dang_nhap.html")
+
+
+@app.route("/dang-xuat")
+def dang_xuat():
+    session.clear()
+    return redirect(url_for("dang_nhap"))
+
+
+# ---------- Tra giá và bán ----------
+
+@app.route("/")
+@can_dang_nhap
+def tra_gia():
+    tu_khoa = request.args.get("q", "").strip()
+    return render_template("tra_gia.html", ds=db.tim_phu_tung(tu_khoa), tu_khoa=tu_khoa)
+
+
+@app.route("/ban/<int:part_id>", methods=["POST"])
+@can_dang_nhap
+def ban(part_id):
+    so_luong = so_nguyen(request.form.get("so_luong"), mac_dinh=1)
+    if so_luong < 1:
+        so_luong = 1
+    thanh_cong, mon = db.ban(part_id, so_luong)
+    if mon is None:
+        flash("Không tìm thấy món này.", "loi")
+    elif thanh_cong:
+        flash(f"Đã bán {so_luong} {mon['ten']}, thu {vnd(so_luong * mon['gia_ban'])}. "
+              f"Còn {mon['ton_kho']}.", "ok")
+    else:
+        flash(f"Kho chỉ còn {mon['ton_kho']} {mon['ten']}, chưa bán được. "
+              f"Nếu thực tế còn hàng, nhờ ba sửa lại số lượng.", "loi")
+    return redirect(url_for("tra_gia", q=request.form.get("q", "")))
+
+
+@app.route("/hom-nay")
+@can_dang_nhap
+def hom_nay():
+    ds = db.ban_hom_nay()
+    tong_tien = sum(s["so_luong"] * s["gia_ban"] for s in ds)
+    tien_loi = sum(s["so_luong"] * (s["gia_ban"] - s["gia_nhap"]) for s in ds)
+    return render_template("hom_nay.html", ds=ds, tong_tien=tong_tien, tien_loi=tien_loi)
+
+
+@app.route("/huy-ban/<int:sale_id>", methods=["POST"])
+@can_dang_nhap
+def huy_ban(sale_id):
+    sale = db.huy_ban(sale_id)
+    if sale:
+        flash(f"Đã hủy, trả lại {sale['so_luong']} món vào kho.", "ok")
+    return redirect(url_for("hom_nay"))
+
+
+@app.route("/can-nhap")
+@can_dang_nhap
+def can_nhap():
+    return render_template("can_nhap.html", ds=db.can_nhap())
+
+
+# ---------- Quản lý (chỉ ba) ----------
+
+@app.route("/quan-ly", methods=["GET", "POST"])
+@can_dang_nhap
+def quan_ly():
+    if request.method == "POST":  # ba nhập PIN
+        if dung_mat_khau(request.form.get("pin", ""), PIN_CUA_BA):
+            session["la_ba"] = True
+        else:
+            time.sleep(1)
+            flash("Sai PIN.", "loi")
+        return redirect(url_for("quan_ly"))
+    if not session.get("la_ba"):
+        return render_template("nhap_pin.html")
+    return render_template("quan_ly.html", ds=db.tim_phu_tung())
+
+
+@app.route("/thoat-ba")
+def thoat_ba():
+    session.pop("la_ba", None)
+    return redirect(url_for("tra_gia"))
+
+
+@app.route("/mon/moi", methods=["GET", "POST"])
+@can_ba
+def them_mon():
+    if request.method == "POST":
+        mon = doc_form_mon()
+        if not mon["ten"]:
+            flash("Cần có tên món.", "loi")
+            return render_template("sua_mon.html", mon=mon, moi=True)
+        db.them_mon(mon)
+        flash(f"Đã thêm {mon['ten']}.", "ok")
+        return redirect(url_for("quan_ly"))
+    trong = {"ten": "", "ten_khac": "", "xe": "", "gia_ban": 0, "gia_nhap": 0,
+             "ton_kho": 0, "muc_toi_thieu": 1, "vi_tri": "", "ghi_chu": ""}
+    return render_template("sua_mon.html", mon=trong, moi=True)
+
+
+@app.route("/mon/<int:part_id>", methods=["GET", "POST"])
+@can_ba
+def sua_mon(part_id):
+    mon_cu = db.lay_mon(part_id)
+    if mon_cu is None:
+        return redirect(url_for("quan_ly"))
+    if request.method == "POST":
+        mon = doc_form_mon()
+        if not mon["ten"]:
+            flash("Cần có tên món.", "loi")
+            return render_template("sua_mon.html", mon={**mon, "id": part_id}, moi=False)
+        db.sua_mon(part_id, mon)
+        flash(f"Đã lưu {mon['ten']}.", "ok")
+        return redirect(url_for("quan_ly"))
+    return render_template("sua_mon.html", mon=mon_cu, moi=False)
+
+
+@app.route("/mon/<int:part_id>/xoa", methods=["POST"])
+@can_ba
+def xoa_mon(part_id):
+    mon = db.lay_mon(part_id)
+    if mon:
+        kq = db.xoa_mon(part_id)
+        if kq == "xoa":
+            flash(f"Đã xóa {mon['ten']}.", "ok")
+        else:
+            flash(f"{mon['ten']} đã có lịch sử bán nên mình ẩn đi thay vì xóa.", "ok")
+    return redirect(url_for("quan_ly"))
+
+
+@app.route("/mon/<int:part_id>/nhap", methods=["GET", "POST"])
+@can_ba
+def nhap_hang(part_id):
+    mon = db.lay_mon(part_id)
+    if mon is None:
+        return redirect(url_for("quan_ly"))
+    if request.method == "POST":
+        so_luong = so_nguyen(request.form.get("so_luong"))
+        gia_nhap = so_nguyen(request.form.get("gia_nhap"), mac_dinh=mon["gia_nhap"])
+        if so_luong < 1:
+            flash("Số lượng nhập phải từ 1 trở lên.", "loi")
+        else:
+            db.nhap_hang(part_id, so_luong, gia_nhap)
+            flash(f"Đã nhập thêm {so_luong} {mon['ten']}.", "ok")
+            return redirect(url_for("quan_ly"))
+    return render_template("nhap_hang.html", mon=mon)
+
+
+if __name__ == "__main__":
+    app.run(debug=True)

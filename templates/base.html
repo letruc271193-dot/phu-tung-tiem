@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phụ tùng</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main>
+    {% for loai, loi_nhan in get_flashed_messages(with_categories=true) %}
+      <div class="thong-bao {{ loai }}">{{ loi_nhan }}</div>
+    {% endfor %}
+    {% block noi_dung %}{% endblock %}
+  </main>
+
+  {% if session.da_vao %}
+  <nav class="thanh-duoi">
+    <a href="{{ url_for('tra_gia') }}" class="{{ 'dang-o' if request.endpoint == 'tra_gia' }}">🔍<span>Tra giá</span></a>
+    <a href="{{ url_for('can_nhap') }}" class="{{ 'dang-o' if request.endpoint == 'can_nhap' }}">📦<span>Cần nhập</span></a>
+    <a href="{{ url_for('hom_nay') }}" class="{{ 'dang-o' if request.endpoint == 'hom_nay' }}">🧾<span>Hôm nay</span></a>
+    <a href="{{ url_for('quan_ly') }}" class="{{ 'dang-o' if request.endpoint in ['quan_ly', 'them_mon', 'sua_mon', 'nhap_hang'] }}">⚙️<span>Quản lý</span></a>
+  </nav>
+  {% endif %}
+</body>
+</html>

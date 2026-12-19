@@ -1,0 +1,18 @@
+# Cấu hình để Render tự dựng web (gói miễn phí, máy chủ ở Singapore cho gần Việt Nam)
+services:
+  - type: web
+    name: phu-tung-tiem
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true     # Render tự tạo chuỗi ngẫu nhiên
+      - key: SHOP_PASSWORD      # mật khẩu chung, bạn tự nhập trên Render
+        sync: false
+      - key: DAD_PIN            # PIN của ba, bạn tự nhập trên Render
+        sync: false
+      - key: DATABASE_URL       # chuỗi kết nối Supabase
+        sync: false

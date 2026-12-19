@@ -1,0 +1,34 @@
+# Web quản lý phụ tùng tiệm sửa xe
+
+Web chạy trên điện thoại để ba mẹ tra giá, bán là tự trừ kho, và xem món nào cần nhập thêm.
+
+## Cấu trúc
+
+```
+app.py          các trang web (mỗi @app.route là một trang hoặc một nút bấm)
+db.py           mọi câu lệnh SQL, app.py chỉ gọi hàm ở đây
+schema.sql      tạo 3 bảng: parts (phụ tùng), sales (bán), restocks (nhập hàng)
+templates/      giao diện HTML (Jinja), base.html là khung chung có thanh menu dưới
+static/style.css  màu sắc, cỡ chữ cho điện thoại
+render.yaml     cấu hình để Render tự dựng web
+```
+
+Luồng một lần bán: bấm "Bán" ở `tra_gia.html` → gửi về hàm `ban()` trong `app.py`
+→ gọi `db.ban()` → câu SQL trừ `ton_kho` và ghi một dòng vào `sales` → quay lại trang tra giá kèm thông báo.
+
+## Đăng nhập
+
+- `SHOP_PASSWORD`: mật khẩu chung, ba mẹ nhập một lần, máy nhớ 60 ngày.
+- `DAD_PIN`: vào mục Quản lý, xem giá nhập, tiền lời, thêm/sửa món, nhập hàng.
+- `SECRET_KEY`: chuỗi bí mật để ký cookie, Render tự tạo.
+- `DATABASE_URL`: chuỗi kết nối tới Supabase.
+
+Tất cả đặt trong biến môi trường, không ghi vào code.
+
+## Chạy thử trên máy
+
+```bash
+pip install -r requirements.txt
+export DATABASE_URL="postgresql://..." SECRET_KEY="abc" SHOP_PASSWORD="1234" DAD_PIN="9999"
+flask --app app run --debug
+```
