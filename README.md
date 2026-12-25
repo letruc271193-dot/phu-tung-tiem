@@ -9,7 +9,10 @@ app.py          các trang web (mỗi @app.route là một trang hoặc một n�
 db.py           mọi câu lệnh SQL, app.py chỉ gọi hàm ở đây
 schema.sql      tạo 3 bảng: parts (phụ tùng), sales (bán), restocks (nhập hàng)
 templates/      giao diện HTML (Jinja), base.html là khung chung có thanh menu dưới
-static/style.css  màu sắc, cỡ chữ cho điện thoại
+                _hinh.html vẽ nhân vật Bu Gi và các biểu tượng
+                trang_chu.html là trang giới thiệu /gioi-thieu (phải đăng nhập mới xem được)
+static/style.css  màu sắc, cỡ chữ (đổi màu ở phần :root trên cùng)
+static/app.js   nút − +, chặn bấm hai lần, thanh bước ở trang chủ
 render.yaml     cấu hình để Render tự dựng web
 ```
 

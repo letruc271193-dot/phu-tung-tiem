@@ -1,20 +1,30 @@
 {% extends "base.html" %}
+{% block tieu_de %}Bán hôm nay{% endblock %}
+{% block loi_dan %}<p>{% if ds %}{{ ds | length }} lần bán.{% else %}Đang chờ khách đầu tiên.{% endif %}</p>{% endblock %}
+{% block nhan_vat %}{{ hinh.bugi('bien_lai') }}{% endblock %}
 {% block noi_dung %}
-<h1>Bán hôm nay</h1>
-<div class="the tong">
-  <div>Tổng thu <b>{{ tong_tien | vnd }}</b></div>
-  {% if session.la_ba %}<div>Lời <b>{{ tien_loi | vnd }}</b></div>{% endif %}
-</div>
-{% if not ds %}<p class="trong">Hôm nay chưa bán món nào.</p>{% endif %}
-{% for s in ds %}
-<div class="the dong-tren">
-  <div>
-    <div class="ten">{{ s.so_luong }} × {{ s.ten }}</div>
-    <div class="phu">{{ s.gio }} · {{ (s.so_luong * s.gia_ban) | vnd }}</div>
+<section class="bien-lai">
+  <div class="tong">
+    <div>Tổng thu <b>{{ tong_tien | vnd }}</b></div>
+    {% if session.la_ba %}<div class="loi-lai">Lời <b>{{ tien_loi | vnd }}</b></div>{% endif %}
   </div>
-  <form method="post" action="{{ url_for('huy_ban', sale_id=s.id) }}" onsubmit="return confirm('Hủy lần bán này và trả hàng vào kho?')">
-    <button class="nut-phu">Hủy</button>
-  </form>
-</div>
-{% endfor %}
+  {% if ds %}
+  <ul>
+    {% for s in ds %}
+    <li>
+      <time>{{ s.gio }}</time>
+      <div>
+        <div class="ten">{{ s.so_luong }} × {{ s.ten }}</div>
+        <div class="phu">{{ (s.so_luong * s.gia_ban) | vnd }}</div>
+      </div>
+      <form method="post" action="{{ url_for('huy_ban', sale_id=s.id) }}" onsubmit="return confirm('Hủy lần bán này và trả hàng vào kho?')">
+        <button class="nut-phu" aria-label="Hủy lần bán {{ s.ten }}">Hủy</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="giua phu">Hôm nay chưa bán món nào.</p>
+  {% endif %}
+</section>
 {% endblock %}

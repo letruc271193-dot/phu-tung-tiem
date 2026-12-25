@@ -1,21 +1,27 @@
 {% extends "base.html" %}
+{% block tieu_de %}Quản lý{% endblock %}
+{% block loi_dan %}<p>{{ ds | length }} món trong tiệm. <a href="{{ url_for('thoat_ba') }}">Thoát chế độ ba</a></p>{% endblock %}
+{% block nhan_vat %}{{ hinh.bugi('co_le') }}{% endblock %}
 {% block noi_dung %}
-<div class="dong-tren">
-  <h1>Quản lý</h1>
-  <a class="nut-phu" href="{{ url_for('thoat_ba') }}">Thoát chế độ ba</a>
-</div>
-<a class="nut-chinh" href="{{ url_for('them_mon') }}">+ Thêm món mới</a>
+<a class="nut-chinh" href="{{ url_for('them_mon') }}">Thêm món mới</a>
+{% if not ds %}
+<div class="trong">{{ hinh.bugi('thung', 'nhun') }}<p>Kệ còn trống. Thêm món đầu tiên nhé.</p></div>
+{% endif %}
 {% for mon in ds %}
-<div class="the mon">
+<article class="the">
   <div class="dong-tren">
-    <div class="ten">{{ mon.ten }}</div>
-    <div class="phu">Còn {{ mon.ton_kho }}</div>
+    <h2 class="ten">{{ mon.ten }}</h2>
+    <span class="con {{ 'het' if mon.ton_kho <= 0 else ('sap-het' if mon.ton_kho <= mon.muc_toi_thieu else 'du') }}">Còn {{ mon.ton_kho }}</span>
   </div>
-  <div class="phu">Bán {{ mon.gia_ban | vnd }} · Nhập {{ mon.gia_nhap | vnd }} · Lời {{ (mon.gia_ban - mon.gia_nhap) | vnd }}</div>
+  <dl class="ba-so">
+    <div><dt>Bán</dt><dd>{{ mon.gia_ban | vnd }}</dd></div>
+    <div><dt>Nhập</dt><dd>{{ mon.gia_nhap | vnd }}</dd></div>
+    <div><dt>Lời</dt><dd>{{ (mon.gia_ban - mon.gia_nhap) | vnd }}</dd></div>
+  </dl>
   <div class="hang-nut">
     <a class="nut-phu" href="{{ url_for('sua_mon', part_id=mon.id) }}">Sửa</a>
     <a class="nut-phu" href="{{ url_for('nhap_hang', part_id=mon.id) }}">Nhập hàng</a>
   </div>
-</div>
+</article>
 {% endfor %}
 {% endblock %}
