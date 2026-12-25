@@ -21,7 +21,8 @@ a { color: var(--xanh); font-weight: 600; }
 svg { display: block; }
 :focus-visible { outline: 3px solid var(--vang); outline-offset: 2px; box-shadow: 0 0 0 6px var(--muc); }
 main { max-width: 600px; margin: 0 auto; padding: 18px 16px calc(110px + env(safe-area-inset-bottom)); }
-.giua { text-align: center; }
+.giua { text-align: center; margin-bottom: 14px; }
+.trang-chu .cuoi { padding-bottom: 150px; }
 .phu { color: var(--nhat); font-size: 15px; }
 .ten { font-weight: 600; font-size: 19px; line-height: 1.25; overflow-wrap: anywhere; }
 

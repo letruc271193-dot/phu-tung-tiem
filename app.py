@@ -96,6 +96,13 @@ def doc_form_mon():
     }
 
 
+@app.after_request
+def an_khoi_google(tra_loi):
+    """Web nội bộ: dặn Google và các trang tìm kiếm đừng đưa web này vào kết quả."""
+    tra_loi.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return tra_loi
+
+
 # ---------- Kiểm tra sức khỏe ----------
 
 @app.route("/suc-khoe")
@@ -137,11 +144,16 @@ def dang_xuat():
 # ---------- Tra giá và bán ----------
 
 @app.route("/")
+@can_dang_nhap
 def tra_gia():
-    if not session.get("da_vao"):  # người chưa đăng nhập thấy trang giới thiệu
-        return render_template("trang_chu.html")
     tu_khoa = request.args.get("q", "").strip()
     return render_template("tra_gia.html", ds=db.tim_phu_tung(tu_khoa), tu_khoa=tu_khoa)
+
+
+@app.route("/gioi-thieu")
+@can_dang_nhap
+def gioi_thieu():
+    return render_template("trang_chu.html")
 
 
 @app.route("/ban/<int:part_id>", methods=["POST"])

@@ -10,7 +10,7 @@ db.py           mọi câu lệnh SQL, app.py chỉ gọi hàm ở đây
 schema.sql      tạo 3 bảng: parts (phụ tùng), sales (bán), restocks (nhập hàng)
 templates/      giao diện HTML (Jinja), base.html là khung chung có thanh menu dưới
                 _hinh.html vẽ nhân vật Bu Gi và các biểu tượng
-                trang_chu.html là trang giới thiệu cho người chưa đăng nhập
+                trang_chu.html là trang giới thiệu /gioi-thieu (phải đăng nhập mới xem được)
 static/style.css  màu sắc, cỡ chữ (đổi màu ở phần :root trên cùng)
 static/app.js   nút − +, chặn bấm hai lần, thanh bước ở trang chủ
 render.yaml     cấu hình để Render tự dựng web
