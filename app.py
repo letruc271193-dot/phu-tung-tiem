@@ -137,8 +137,9 @@ def dang_xuat():
 # ---------- Tra giá và bán ----------
 
 @app.route("/")
-@can_dang_nhap
 def tra_gia():
+    if not session.get("da_vao"):  # người chưa đăng nhập thấy trang giới thiệu
+        return render_template("trang_chu.html")
     tu_khoa = request.args.get("q", "").strip()
     return render_template("tra_gia.html", ds=db.tim_phu_tung(tu_khoa), tu_khoa=tu_khoa)
 

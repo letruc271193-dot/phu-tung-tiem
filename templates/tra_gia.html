@@ -1,33 +1,52 @@
 {% extends "base.html" %}
-{% block noi_dung %}
-<form method="get" class="o-tim">
-  <input type="search" name="q" value="{{ tu_khoa }}" placeholder="Gõ tên món, vd: bugi, bo thang" autofocus>
-  <button>Tìm</button>
+{% block tieu_de %}Tra giá{% endblock %}
+{% block loi_dan %}<p>Gõ có dấu hay không dấu đều ra.</p>{% endblock %}
+{% block nhan_vat %}{{ hinh.bugi('kinh') }}{% endblock %}
+{% block dinh_tren %}
+<form method="get" class="o-tim" role="search">
+  <div>
+    <input type="search" name="q" value="{{ tu_khoa }}" placeholder="Vd: bugi, bo thang" aria-label="Tên món cần tìm" autofocus>
+    <button>Tìm</button>
+  </div>
 </form>
+{% endblock %}
+{% block noi_dung %}
+{% if tu_khoa %}<p class="ket-qua">{{ ds | length }} món khớp "{{ tu_khoa }}". <a href="{{ url_for('tra_gia') }}">Xem tất cả</a></p>{% endif %}
 
 {% if not ds %}
-  <p class="trong">{% if tu_khoa %}Không thấy món nào khớp "{{ tu_khoa }}".{% else %}Chưa có món nào. Ba vào Quản lý để thêm.{% endif %}</p>
+<div class="trong">{{ hinh.bugi('kinh', 'nhun') }}
+  <p>{% if tu_khoa %}Không thấy món nào khớp. Thử gõ ít chữ hơn, hoặc tên gọi khác.{% else %}Chưa có món nào. Ba vào Quản lý để thêm.{% endif %}</p>
+</div>
 {% endif %}
 
 {% for mon in ds %}
-<div class="the mon {{ 'het' if mon.ton_kho <= 0 else ('sap-het' if mon.ton_kho <= mon.muc_toi_thieu) }}">
+{% set tinh_trang = 'het' if mon.ton_kho <= 0 else ('sap-het' if mon.ton_kho <= mon.muc_toi_thieu else 'du') %}
+<article class="the mon {{ tinh_trang }}">
   <div class="dong-tren">
     <div>
-      <div class="ten">{{ mon.ten }}</div>
-      {% if mon.ten_khac or mon.xe %}<div class="phu">{{ mon.ten_khac }}{% if mon.ten_khac and mon.xe %} · {% endif %}{{ mon.xe }}</div>{% endif %}
+      <h2 class="ten">{{ mon.ten }}</h2>
+      {% if mon.ten_khac %}<div class="phu">{{ mon.ten_khac }}</div>{% endif %}
+      {% if mon.xe %}<div class="phu">Xe: {{ mon.xe }}</div>{% endif %}
     </div>
-    <div class="gia">{{ mon.gia_ban | vnd }}</div>
+    <div class="tem-gia">{{ mon.gia_ban | vnd }}</div>
   </div>
-  <div class="phu">
-    Còn <b>{{ mon.ton_kho }}</b>{% if mon.vi_tri %} · {{ mon.vi_tri }}{% endif %}
-    {% if session.la_ba %} · Nhập {{ mon.gia_nhap | vnd }}{% endif %}
+  <div class="nhan">
+    <span class="con {{ tinh_trang }}">{{ 'Hết hàng' if tinh_trang == 'het' else ('Sắp hết, còn ' ~ mon.ton_kho if tinh_trang == 'sap-het' else 'Còn ' ~ mon.ton_kho) }}</span>
+    {% if mon.vi_tri %}<span>{{ mon.vi_tri }}</span>{% endif %}
+    {% if session.la_ba %}<span>Nhập {{ mon.gia_nhap | vnd }}</span>{% endif %}
   </div>
   {% if mon.ghi_chu %}<div class="phu">{{ mon.ghi_chu }}</div>{% endif %}
-  <form method="post" action="{{ url_for('ban', part_id=mon.id) }}" class="dong-ban">
+  {% if mon.ton_kho > 0 %}
+  <form method="post" action="{{ url_for('ban', part_id=mon.id) }}" class="dong-ban" data-gia="{{ mon.gia_ban }}">
     <input type="hidden" name="q" value="{{ tu_khoa }}">
-    <input type="number" name="so_luong" value="1" min="1" inputmode="numeric">
-    <button class="nut-ban" {{ 'disabled' if mon.ton_kho <= 0 }}>Bán</button>
+    <div class="so-luong">
+      <button type="button" data-buoc="-1" aria-label="Bớt một">−</button>
+      <input type="number" name="so_luong" value="1" min="1" inputmode="numeric" aria-label="Số lượng bán">
+      <button type="button" data-buoc="1" aria-label="Thêm một">+</button>
+    </div>
+    <button class="nut-ban">Bán <span class="thanh-tien"></span></button>
   </form>
-</div>
+  {% endif %}
+</article>
 {% endfor %}
 {% endblock %}

@@ -1,16 +1,27 @@
 {% extends "base.html" %}
+{% block tieu_de %}{{ 'Thêm món mới' if moi else 'Sửa món' }}{% endblock %}
+{% block loi_dan %}<p>{{ 'Chỉ cần tên là lưu được, còn lại điền sau.' if moi else mon.ten }}</p>{% endblock %}
+{% block nhan_vat %}{{ hinh.bugi('co_le') }}{% endblock %}
 {% block noi_dung %}
-<h1>{{ 'Thêm món mới' if moi else 'Sửa món' }}</h1>
-<form method="post" class="the">
-  <label>Tên phụ tùng *<input name="ten" value="{{ mon.ten }}" required></label>
-  <label>Tên gọi khác (để tìm cho nhanh)<input name="ten_khac" value="{{ mon.ten_khac }}" placeholder="vd: má phanh, bố thắng"></label>
-  <label>Xe dùng được<input name="xe" value="{{ mon.xe }}" placeholder="vd: Wave, Dream"></label>
-  <label>Giá bán (đồng)<input name="gia_ban" value="{{ mon.gia_ban }}" inputmode="numeric"></label>
-  <label>Giá nhập (đồng)<input name="gia_nhap" value="{{ mon.gia_nhap }}" inputmode="numeric"></label>
-  <label>{{ 'Số lượng đang có' if moi else 'Số lượng đang có (chỉ sửa khi đếm lại kho)' }}<input name="ton_kho" value="{{ mon.ton_kho }}" inputmode="numeric"></label>
-  <label>Mức tối thiểu (còn bằng số này thì báo cần nhập)<input name="muc_toi_thieu" value="{{ mon.muc_toi_thieu }}" inputmode="numeric"></label>
-  <label>Vị trí<input name="vi_tri" value="{{ mon.vi_tri }}" placeholder="vd: Kệ A1"></label>
-  <label>Ghi chú<input name="ghi_chu" value="{{ mon.ghi_chu }}"></label>
+<form method="post">
+  <fieldset class="the">
+    <legend>Tên gọi</legend>
+    <label>Tên phụ tùng (bắt buộc)<input name="ten" value="{{ mon.ten }}" required></label>
+    <label>Tên gọi khác, để tìm cho nhanh<input name="ten_khac" value="{{ mon.ten_khac }}" placeholder="vd: má phanh, bố thắng"></label>
+    <label>Xe dùng được<input name="xe" value="{{ mon.xe }}" placeholder="vd: Wave, Dream"></label>
+  </fieldset>
+  <fieldset class="the hai-cot">
+    <legend>Giá tiền (đồng)</legend>
+    <label>Giá bán<input name="gia_ban" value="{{ mon.gia_ban }}" inputmode="numeric"></label>
+    <label>Giá nhập<input name="gia_nhap" value="{{ mon.gia_nhap }}" inputmode="numeric"></label>
+  </fieldset>
+  <fieldset class="the">
+    <legend>Trong kho</legend>
+    <label>{{ 'Số lượng đang có' if moi else 'Số lượng đang có (chỉ sửa khi đếm lại kho)' }}<input name="ton_kho" value="{{ mon.ton_kho }}" inputmode="numeric"></label>
+    <label>Mức tối thiểu (còn bằng số này thì báo cần nhập)<input name="muc_toi_thieu" value="{{ mon.muc_toi_thieu }}" inputmode="numeric"></label>
+    <label>Vị trí<input name="vi_tri" value="{{ mon.vi_tri }}" placeholder="vd: Kệ A1"></label>
+    <label>Ghi chú<input name="ghi_chu" value="{{ mon.ghi_chu }}"></label>
+  </fieldset>
   <button class="nut-chinh">Lưu</button>
 </form>
 {% if not moi %}

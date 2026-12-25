@@ -1,11 +1,9 @@
 {% extends "base.html" %}
+{% block tieu_de %}Nhập hàng{% endblock %}
+{% block loi_dan %}<p>{{ mon.ten }}, đang có {{ mon.ton_kho }}.</p>{% endblock %}
+{% block nhan_vat %}{{ hinh.bugi('thung') }}{% endblock %}
 {% block noi_dung %}
-<h1>Nhập hàng</h1>
-<div class="the">
-  <div class="ten">{{ mon.ten }}</div>
-  <div class="phu">Đang có {{ mon.ton_kho }}</div>
-</div>
-<form method="post" class="the">
+<form method="post" class="the bang-hieu">
   <label>Số lượng nhập thêm<input name="so_luong" inputmode="numeric" autofocus required></label>
   <label>Giá nhập lần này (đồng)<input name="gia_nhap" value="{{ mon.gia_nhap }}" inputmode="numeric"></label>
   <button class="nut-chinh">Cộng vào kho</button>

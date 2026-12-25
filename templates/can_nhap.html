@@ -1,15 +1,29 @@
 {% extends "base.html" %}
+{% block tieu_de %}Cần nhập thêm{% endblock %}
+{% block loi_dan %}<p>{% if ds %}Có {{ ds | length }} món cần đặt hàng.{% else %}Kho đang đủ hàng.{% endif %}</p>{% endblock %}
+{% block nhan_vat %}{{ hinh.bugi('thung') }}{% endblock %}
 {% block noi_dung %}
-<h1>Cần nhập thêm</h1>
-{% if not ds %}<p class="trong">Hiện không có món nào sắp hết.</p>{% endif %}
-{% for mon in ds %}
-<div class="the mon {{ 'het' if mon.ton_kho <= 0 else 'sap-het' }}">
-  <div class="dong-tren">
-    <div class="ten">{{ mon.ten }}</div>
-    <div class="gia">Còn {{ mon.ton_kho }}</div>
-  </div>
-  <div class="phu">Mức tối thiểu {{ mon.muc_toi_thieu }}{% if mon.vi_tri %} · {{ mon.vi_tri }}{% endif %}{% if mon.xe %} · {{ mon.xe }}{% endif %}</div>
-  {% if session.la_ba %}<a class="nut-phu" href="{{ url_for('nhap_hang', part_id=mon.id) }}">Nhập hàng</a>{% endif %}
-</div>
+{% if not ds %}
+<div class="trong">{{ hinh.bugi('vay', 'nhun') }}<p>Hiện không có món nào sắp hết.</p></div>
+{% endif %}
+{% for nhom, ten_nhom, cac_mon in [
+  ('het', 'Hết sạch', ds | selectattr('ton_kho', 'le', 0) | list),
+  ('sap-het', 'Sắp hết', ds | selectattr('ton_kho', 'gt', 0) | list)] if cac_mon %}
+<section class="ke {{ nhom }}">
+  <h2>{{ ten_nhom }}</h2>
+  <ul>
+    {% for mon in cac_mon %}
+    <li>
+      <div>
+        <div class="ten">{{ mon.ten }}</div>
+        {% if mon.xe %}<div class="phu">Xe: {{ mon.xe }}</div>{% endif %}
+        <div class="phu">Tối thiểu {{ mon.muc_toi_thieu }}{% if mon.vi_tri %}, để ở {{ mon.vi_tri }}{% endif %}</div>
+      </div>
+      <div class="so-con">còn <b>{{ mon.ton_kho }}</b></div>
+      {% if session.la_ba %}<a class="nut-phu" href="{{ url_for('nhap_hang', part_id=mon.id) }}">Nhập hàng</a>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
 {% endfor %}
 {% endblock %}

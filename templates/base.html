@@ -1,26 +1,48 @@
+{% import "_hinh.html" as hinh %}
 <!doctype html>
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Phụ tùng</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1c55c9">
+  <title>Phụ tùng tiệm</title>
+  <link rel="icon" href="{{ url_for('static', filename='bugi.svg') }}" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
+<body class="{% block lop_trang %}{% endblock %}">
+  {% block trang %}
+  <header class="dau-trang">
+    <div class="khung">
+      <div>
+        <h1>{% block tieu_de %}{% endblock %}</h1>
+        {% block loi_dan %}{% endblock %}
+      </div>
+      {% block nhan_vat %}{% endblock %}
+    </div>
+  </header>
+  {% block dinh_tren %}{% endblock %}
   <main>
     {% for loai, loi_nhan in get_flashed_messages(with_categories=true) %}
-      <div class="thong-bao {{ loai }}">{{ loi_nhan }}</div>
+      <div class="thong-bao {{ loai }}" role="status">{{ hinh.bugi('vay') }}<span>{{ loi_nhan }}</span></div>
     {% endfor %}
     {% block noi_dung %}{% endblock %}
   </main>
+  {% endblock %}
 
   {% if session.da_vao %}
-  <nav class="thanh-duoi">
-    <a href="{{ url_for('tra_gia') }}" class="{{ 'dang-o' if request.endpoint == 'tra_gia' }}">🔍<span>Tra giá</span></a>
-    <a href="{{ url_for('can_nhap') }}" class="{{ 'dang-o' if request.endpoint == 'can_nhap' }}">📦<span>Cần nhập</span></a>
-    <a href="{{ url_for('hom_nay') }}" class="{{ 'dang-o' if request.endpoint == 'hom_nay' }}">🧾<span>Hôm nay</span></a>
-    <a href="{{ url_for('quan_ly') }}" class="{{ 'dang-o' if request.endpoint in ['quan_ly', 'them_mon', 'sua_mon', 'nhap_hang'] }}">⚙️<span>Quản lý</span></a>
+  <nav class="thanh-duoi" aria-label="Các mục chính">
+    {% for trang, bt, chu, thuoc in [
+      ('tra_gia', 'tim', 'Tra giá', ['tra_gia']),
+      ('can_nhap', 'thung', 'Cần nhập', ['can_nhap']),
+      ('hom_nay', 'bien_lai', 'Hôm nay', ['hom_nay']),
+      ('quan_ly', 'co_le', 'Quản lý', ['quan_ly', 'them_mon', 'sua_mon', 'nhap_hang'])] %}
+    <a href="{{ url_for(trang) }}"{% if request.endpoint in thuoc %} class="dang-o" aria-current="page"{% endif %}>{{ hinh.bieu_tuong(bt) }}<span>{{ chu }}</span></a>
+    {% endfor %}
   </nav>
   {% endif %}
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>

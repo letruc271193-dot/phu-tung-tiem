@@ -1,11 +1,14 @@
 {% extends "base.html" %}
+{% block lop_trang %}trang-cua{% endblock %}
+{% block tieu_de %}Quản lý{% endblock %}
+{% block loi_dan %}<p>Khu này của ba: giá nhập, tiền lời, sửa kho.</p>{% endblock %}
+{% block nhan_vat %}{{ hinh.bugi('chia_khoa') }}{% endblock %}
 {% block noi_dung %}
-<h1>Quản lý</h1>
-<form method="post" class="the">
+<form method="post" class="the bang-hieu">
   <label>PIN của ba
-    <input type="password" name="pin" inputmode="numeric" autofocus required>
+    <input type="password" name="pin" inputmode="numeric" autocomplete="off" autofocus required>
   </label>
   <button class="nut-chinh">Vào quản lý</button>
 </form>
-<p class="phu"><a href="{{ url_for('dang_xuat') }}">Đăng xuất khỏi máy này</a></p>
+<p class="giua"><a href="{{ url_for('dang_xuat') }}">Đăng xuất khỏi máy này</a></p>
 {% endblock %}
