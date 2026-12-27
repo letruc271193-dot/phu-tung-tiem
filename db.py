@@ -42,6 +42,7 @@ def tim_phu_tung(tu_khoa=""):
     tham_so = []
     for tu in bo_dau(tu_khoa).split():      # mỗi chữ gõ vào đều phải khớp
         sql += " and tim_kiem like %s"
+        tu = tu.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")  # % và _ là ký tự đặc biệt của like
         tham_so.append(f"%{tu}%")
     sql += " order by ten"
     with ket_noi() as conn:
@@ -69,14 +70,16 @@ def them_mon(mon):
         )
 
 
-def sua_mon(part_id, mon):
+def sua_mon(part_id, mon, doi_kho=True):
+    """doi_kho=False: giữ nguyên số đang có trong kho."""
     with ket_noi() as conn:
         conn.execute(
             """update parts set ten=%s, ten_khac=%s, xe=%s, gia_ban=%s, gia_nhap=%s,
-                      ton_kho=%s, muc_toi_thieu=%s, vi_tri=%s, ghi_chu=%s, tim_kiem=%s
+                      ton_kho=case when %s then %s else ton_kho end,
+                      muc_toi_thieu=%s, vi_tri=%s, ghi_chu=%s, tim_kiem=%s
                where id=%s""",
             [mon["ten"], mon["ten_khac"], mon["xe"], mon["gia_ban"], mon["gia_nhap"],
-             mon["ton_kho"], mon["muc_toi_thieu"], mon["vi_tri"], mon["ghi_chu"],
+             doi_kho, mon["ton_kho"], mon["muc_toi_thieu"], mon["vi_tri"], mon["ghi_chu"],
              _chu_tim_kiem(mon), part_id],
         )
 
@@ -113,11 +116,11 @@ def ban(part_id, so_luong):
     with ket_noi() as conn:          # "with" = nếu có lỗi thì không lưu gì cả
         mon = conn.execute(
             """update parts set ton_kho = ton_kho - %s
-               where id = %s and ton_kho >= %s
+               where id = %s and ton_kho >= %s and not an
                returning *""",
             [so_luong, part_id, so_luong],
         ).fetchone()
-        if mon is None:              # không đủ hàng trong kho
+        if mon is None:              # không đủ hàng, hoặc món đã ẩn
             return False, lay_mon(part_id)
         conn.execute(
             "insert into sales (part_id, so_luong, gia_ban, gia_nhap) values (%s, %s, %s, %s)",

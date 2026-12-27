@@ -4,6 +4,7 @@
 {% block nhan_vat %}{{ hinh.bugi('co_le') }}{% endblock %}
 {% block noi_dung %}
 <form method="post">
+  {% if not moi %}<input type="hidden" name="kho_luc_mo" value="{{ kho_luc_mo | default(mon.ton_kho) }}">{% endif %}
   <fieldset class="the">
     <legend>Tên gọi</legend>
     <label>Tên phụ tùng (bắt buộc)<input name="ten" value="{{ mon.ten }}" required></label>

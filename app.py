@@ -45,10 +45,22 @@ def vnd(so):
     return f"{so:,}".replace(",", ".") + " đ"
 
 
-def so_nguyen(chu, mac_dinh=0):
-    """Đọc số từ ô nhập: '50.000' hay '50000' đều thành 50000."""
-    chi_so = re.sub(r"[^0-9]", "", chu or "")
-    return int(chi_so) if chi_so else mac_dinh
+def so_nguyen(chu, mac_dinh=0, toi_da=1_000_000_000):
+    """Đọc số từ ô nhập: '50.000', '50000' hay '50.000 đ' đều thành 50000. Để trống thì lấy mac_dinh.
+    Gõ kiểu khác ('50k', '-5', số quá lớn) thì báo ValueError, không tự đoán."""
+    chu = re.sub(r"\s*(đ|vnd|vnđ)$", "", (chu or "").strip().lower())
+    if not chu:
+        return mac_dinh
+    if not re.fullmatch(r"[0-9]{1,12}|[0-9]{1,3}([., ][0-9]{3}){1,3}", chu):
+        raise ValueError(chu)
+    so = int(re.sub(r"[^0-9]", "", chu))
+    if so > toi_da:
+        raise ValueError(chu)
+    return so
+
+
+SO_LUONG_TOI_DA = 1_000_000
+NHAC_GO_SO = "chỉ gõ số, vd 50000 hoặc 50.000"
 
 
 def dung_mat_khau(nhap, that):
@@ -81,19 +93,24 @@ def can_ba(ham):
 
 
 def doc_form_mon():
-    """Lấy dữ liệu món hàng từ form thêm/sửa."""
+    """Lấy dữ liệu món hàng từ form thêm/sửa. Trả về (món, câu báo lỗi hoặc None)."""
     f = request.form
-    return {
+    mon = {
         "ten": f.get("ten", "").strip(),
         "ten_khac": f.get("ten_khac", "").strip(),
         "xe": f.get("xe", "").strip(),
-        "gia_ban": so_nguyen(f.get("gia_ban")),
-        "gia_nhap": so_nguyen(f.get("gia_nhap")),
-        "ton_kho": so_nguyen(f.get("ton_kho")),
-        "muc_toi_thieu": so_nguyen(f.get("muc_toi_thieu")),
         "vi_tri": f.get("vi_tri", "").strip(),
         "ghi_chu": f.get("ghi_chu", "").strip(),
     }
+    loi = None if mon["ten"] else "Cần có tên món."
+    for o, ten_o, toi_da in [("gia_ban", "Giá bán", 1_000_000_000), ("gia_nhap", "Giá nhập", 1_000_000_000),
+                             ("ton_kho", "Số lượng", SO_LUONG_TOI_DA), ("muc_toi_thieu", "Mức tối thiểu", SO_LUONG_TOI_DA)]:
+        try:
+            mon[o] = so_nguyen(f.get(o), toi_da=toi_da)
+        except ValueError:
+            mon[o] = f.get(o)  # giữ nguyên chữ đã gõ để ba sửa lại
+            loi = loi or f"{ten_o} chưa đúng: {NHAC_GO_SO}."
+    return mon, loi
 
 
 @app.after_request
@@ -159,19 +176,26 @@ def gioi_thieu():
 @app.route("/ban/<int:part_id>", methods=["POST"])
 @can_dang_nhap
 def ban(part_id):
-    so_luong = so_nguyen(request.form.get("so_luong"), mac_dinh=1)
+    ve_trang_cu = redirect(url_for("tra_gia", q=request.form.get("q", "")))
+    try:
+        so_luong = so_nguyen(request.form.get("so_luong"), mac_dinh=1, toi_da=SO_LUONG_TOI_DA)
+    except ValueError:
+        so_luong = 0
     if so_luong < 1:
-        so_luong = 1
+        flash("Số lượng bán chưa đúng, chưa bán gì cả.", "loi")
+        return ve_trang_cu
     thanh_cong, mon = db.ban(part_id, so_luong)
     if mon is None:
         flash("Không tìm thấy món này.", "loi")
+    elif mon["an"]:
+        flash(f"{mon['ten']} đã ngưng bán.", "loi")
     elif thanh_cong:
         flash(f"Đã bán {so_luong} {mon['ten']}, thu {vnd(so_luong * mon['gia_ban'])}. "
               f"Còn {mon['ton_kho']}.", "ok")
     else:
         flash(f"Kho chỉ còn {mon['ton_kho']} {mon['ten']}, chưa bán được. "
               f"Nếu thực tế còn hàng, nhờ ba sửa lại số lượng.", "loi")
-    return redirect(url_for("tra_gia", q=request.form.get("q", "")))
+    return ve_trang_cu
 
 
 @app.route("/hom-nay")
@@ -225,9 +249,9 @@ def thoat_ba():
 @can_ba
 def them_mon():
     if request.method == "POST":
-        mon = doc_form_mon()
-        if not mon["ten"]:
-            flash("Cần có tên món.", "loi")
+        mon, loi = doc_form_mon()
+        if loi:
+            flash(loi, "loi")
             return render_template("sua_mon.html", mon=mon, moi=True)
         db.them_mon(mon)
         flash(f"Đã thêm {mon['ten']}.", "ok")
@@ -244,11 +268,13 @@ def sua_mon(part_id):
     if mon_cu is None:
         return redirect(url_for("quan_ly"))
     if request.method == "POST":
-        mon = doc_form_mon()
-        if not mon["ten"]:
-            flash("Cần có tên món.", "loi")
-            return render_template("sua_mon.html", mon={**mon, "id": part_id}, moi=False)
-        db.sua_mon(part_id, mon)
+        mon, loi = doc_form_mon()
+        kho_luc_mo = request.form.get("kho_luc_mo", "")
+        if loi:
+            flash(loi, "loi")
+            return render_template("sua_mon.html", mon={**mon, "id": part_id}, moi=False, kho_luc_mo=kho_luc_mo)
+        # Ba không đụng vào ô số lượng thì giữ số trong kho, vì có thể mẹ vừa bán lúc ba đang sửa
+        db.sua_mon(part_id, mon, doi_kho=str(mon["ton_kho"]) != kho_luc_mo)
         flash(f"Đã lưu {mon['ten']}.", "ok")
         return redirect(url_for("quan_ly"))
     return render_template("sua_mon.html", mon=mon_cu, moi=False)
@@ -274,8 +300,12 @@ def nhap_hang(part_id):
     if mon is None:
         return redirect(url_for("quan_ly"))
     if request.method == "POST":
-        so_luong = so_nguyen(request.form.get("so_luong"))
-        gia_nhap = so_nguyen(request.form.get("gia_nhap"), mac_dinh=mon["gia_nhap"])
+        try:
+            so_luong = so_nguyen(request.form.get("so_luong"), toi_da=SO_LUONG_TOI_DA)
+            gia_nhap = so_nguyen(request.form.get("gia_nhap"), mac_dinh=mon["gia_nhap"])
+        except ValueError:
+            flash(f"Số chưa đúng: {NHAC_GO_SO}.", "loi")
+            return render_template("nhap_hang.html", mon=mon)
         if so_luong < 1:
             flash("Số lượng nhập phải từ 1 trở lên.", "loi")
         else:
