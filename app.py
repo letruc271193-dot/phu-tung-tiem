@@ -4,6 +4,8 @@ Mỗi hàm có @app.route là một trang (hoặc một nút bấm gửi về).
 Dữ liệu lấy qua các hàm trong db.py, giao diện nằm trong thư mục templates/.
 """
 import hmac
+import ipaddress
+import math
 import os
 import re
 import time
@@ -68,6 +70,48 @@ def dung_mat_khau(nhap, that):
         return False
     # compare_digest: so sánh an toàn, không để lộ độ dài khớp
     return hmac.compare_digest(nhap.encode(), that.encode())
+
+
+# Chặn dò mật khẩu: sai 5 lần thì khóa 1 phút, mỗi lần sai tiếp khóa gấp đôi, lâu nhất 1 tiếng.
+# Đếm riêng từng địa chỉ mạng, máy đã đăng nhập vẫn dùng bình thường.
+# Ghi trong bộ nhớ nên web khởi động lại thì đếm lại, và chỉ đúng khi gunicorn chạy 1 worker (mặc định).
+SAI_TOI_DA = 5
+KHOA_LAU_NHAT = 60 * 60
+QUEN_SAU = 24 * 60 * 60
+lan_sai = {}  # (loại, địa chỉ) -> (số lần sai, khóa tới lúc nào, lần sai cuối)
+
+
+def dia_chi():
+    """Địa chỉ mạng của người đang nhập. Trên Render phải đọc CF-Connecting-IP: Cloudflare tự điền, không giả được."""
+    ip = request.remote_addr or ""
+    if os.environ.get("RENDER"):
+        ip = request.headers.get("CF-Connecting-IP", ip)
+    try:
+        so = ipaddress.ip_address(ip)
+    except ValueError:
+        return ip
+    # IPv6: một nhà có rất nhiều địa chỉ, chỉ giống nhau nửa đầu
+    return str(ipaddress.ip_network(f"{ip}/64", strict=False)) if so.version == 6 else ip
+
+
+def thu_mat_khau(loai, nhap, that):
+    """Trả về (đúng?, số phút còn bị khóa). Đang khóa thì không xét, nhập đúng cũng phải chờ."""
+    gio = time.monotonic()
+    khoa = (loai, dia_chi())
+    so_lan, khoa_toi, _ = lan_sai.get(khoa, (0, 0, 0))
+    if gio < khoa_toi:
+        return False, math.ceil((khoa_toi - gio) / 60)
+    if dung_mat_khau(nhap, that):
+        lan_sai.pop(khoa, None)
+        return True, 0
+    for cu in [k for k, v in lan_sai.items() if gio - v[2] > QUEN_SAU]:
+        del lan_sai[cu]
+    so_lan = so_lan + 1 if khoa in lan_sai else 1
+    giay = min(60 * 2 ** min(so_lan - SAI_TOI_DA, 10), KHOA_LAU_NHAT) if so_lan >= SAI_TOI_DA else 0
+    lan_sai[khoa] = (so_lan, gio + giay, gio)
+    if giay:
+        print(f"Khoa {loai} {giay // 60} phut: {khoa[1]} sai {so_lan} lan", flush=True)
+    return False, giay // 60
 
 
 def can_dang_nhap(ham):
@@ -140,13 +184,15 @@ def suc_khoe():
 @app.route("/dang-nhap", methods=["GET", "POST"])
 def dang_nhap():
     if request.method == "POST":
-        if dung_mat_khau(request.form.get("mat_khau", ""), MAT_KHAU_TIEM):
+        dung, cho = thu_mat_khau("mat khau", request.form.get("mat_khau", ""), MAT_KHAU_TIEM)
+        if dung:
             session.permanent = True
             session["da_vao"] = True
             return redirect(url_for("tra_gia"))
-        time.sleep(1)  # chậm lại một chút để khó đoán mò mật khẩu
         if not MAT_KHAU_TIEM:
             flash("Web chưa được đặt mật khẩu. Nhờ người cài đặt nhập SHOP_PASSWORD trên Render.", "loi")
+        elif cho:
+            flash(f"Nhập sai nhiều lần quá. Chờ {cho} phút rồi thử lại nhé.", "loi")
         else:
             flash("Sai mật khẩu, thử lại nhé.", "loi")
     return render_template("dang_nhap.html")
@@ -228,10 +274,12 @@ def can_nhap():
 @can_dang_nhap
 def quan_ly():
     if request.method == "POST":  # ba nhập PIN
-        if dung_mat_khau(request.form.get("pin", ""), PIN_CUA_BA):
+        dung, cho = thu_mat_khau("PIN", request.form.get("pin", ""), PIN_CUA_BA)
+        if dung:
             session["la_ba"] = True
+        elif cho:
+            flash(f"Nhập sai PIN nhiều lần quá. Chờ {cho} phút rồi thử lại nhé.", "loi")
         else:
-            time.sleep(1)
             flash("Sai PIN.", "loi")
         return redirect(url_for("quan_ly"))
     if not session.get("la_ba"):

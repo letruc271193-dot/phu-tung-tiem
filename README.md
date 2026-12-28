@@ -23,6 +23,8 @@ Luồng một lần bán: bấm "Bán" ở `tra_gia.html` → gửi về hàm `b
 
 - `SHOP_PASSWORD`: mật khẩu chung, ba mẹ nhập một lần, máy nhớ 60 ngày.
 - `DAD_PIN`: vào mục Quản lý, xem giá nhập, tiền lời, thêm/sửa món, nhập hàng.
+- Nhập sai mật khẩu hoặc PIN 5 lần thì khóa 1 phút, sai tiếp thì khóa lâu gấp đôi, tối đa 1 tiếng.
+  Máy đã đăng nhập không bị ảnh hưởng. Ai bị khóa thì có ghi trong Logs của Render.
 - `SECRET_KEY`: chuỗi bí mật để ký cookie, Render tự tạo.
 - `DATABASE_URL`: chuỗi kết nối Supabase (nút Connect, mục Session pooler).
 
